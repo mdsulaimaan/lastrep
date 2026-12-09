@@ -38,6 +38,7 @@ label.l{display:block;margin:12px 0 4px;font-size:13px;font-weight:500;color:var
 .view{display:none}.view.on{display:block;animation:in .22s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}
 .fig{position:relative;min-height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.chip{flex:none;min-height:36px;border-radius:999px;padding:0 14px;font-size:14px}.chip.on{background:var(--pri);color:var(--on);border-color:transparent}
+.pp{font-style:normal;font-weight:700;color:var(--ink)}.popt{display:flex;align-items:center;gap:8px;margin:2px 2px 6px;font-size:14px;font-weight:600}.popt input{width:auto;margin:0}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute);margin:2px 4px 2px 0;text-transform:capitalize}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -126,6 +127,7 @@ header .in{max-width:720px;margin:0 auto;display:flex;justify-content:space-betw
   <input id="l-q" type="search" placeholder="Search 880 exercises…" aria-label="Search exercises">
   <div class="chips" id="l-g" style="margin-top:10px"></div>
   <select id="l-e" aria-label="Equipment" style="margin-bottom:6px"><option value="">Any equipment</option></select>
+  <label class="popt"><input type="checkbox" id="l-pop"> Popular only</label>
   <p class="mute" id="l-count" style="margin:6px 2px"></p>
   <div id="l-list"></div>
   <button id="l-more" style="width:100%;margin-top:8px" hidden>Show more</button>
@@ -359,12 +361,12 @@ $('g-go').onclick=()=>{
 
 /* ====================== LIBRARY ====================== */
 let LG='all',LN=40;
-const filterDB=(q,g,e)=>{const w=q.toLowerCase().trim().split(/\s+/).filter(Boolean);return DB.filter(x=>(g==='all'||x.g===g)&&(!e||x.e===e)&&w.every(t=>(x.n+' '+x.m.join(' ')+' '+x.e).toLowerCase().includes(t)))};
-const listHTML=(arr,n,act)=>arr.slice(0,n).map(x=>`<button class="lx" data-${act}="${esc(x.n)}"><div class="th">${thumb(x)||esc(x.g[0])}</div><div><b>${esc(x.n)}</b><span>${esc(x.m.join(', '))} · ${esc(x.e)}</span></div></button>`).join('')||'<p class="mute">No exercises match.</p>';
-const renderLib=()=>{const arr=filterDB($('l-q').value,LG,$('l-e').value);$('l-count').textContent=`${arr.length} exercises`;$('l-list').innerHTML=listHTML(arr,LN,'info');$('l-more').hidden=arr.length<=LN};
+const filterDB=(q,g,e)=>{const w=q.toLowerCase().trim().split(/\s+/).filter(Boolean);const r=DB.filter(x=>(g==='all'||x.g===g)&&(!e||x.e===e)&&w.every(t=>(x.n+' '+x.m.join(' ')+' '+x.e).toLowerCase().includes(t)));return r.filter(x=>x.pop).concat(r.filter(x=>!x.pop))};
+const listHTML=(arr,n,act)=>arr.slice(0,n).map(x=>`<button class="lx" data-${act}="${esc(x.n)}"><div class="th">${thumb(x)||esc(x.g[0])}</div><div><b>${esc(x.n)}</b><span>${x.pop?'<i class="pp">★ Popular</i> · ':''}${esc(x.m.join(', '))} · ${esc(x.e)}</span></div></button>`).join('')||'<p class="mute">No exercises match.</p>';
+const renderLib=()=>{let arr=filterDB($('l-q').value,LG,$('l-e').value);if($('l-pop').checked)arr=arr.filter(x=>x.pop);$('l-count').textContent=`${arr.length} exercises`;$('l-list').innerHTML=listHTML(arr,LN,'info');$('l-more').hidden=arr.length<=LN};
 $('l-g').innerHTML=GROUPS.map(([k,t])=>`<button class="chip ${k==='all'?'on':''}" data-g="${k}">${t}</button>`).join('');
 $('l-g').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;LG=b.dataset.g;LN=40;document.querySelectorAll('#l-g .chip').forEach(c=>c.classList.toggle('on',c===b));renderLib()};
-$('l-q').oninput=()=>{LN=40;renderLib()};$('l-e').onchange=()=>{LN=40;renderLib()};$('l-more').onclick=()=>{LN+=40;renderLib()};
+$('l-q').oninput=()=>{LN=40;renderLib()};$('l-e').onchange=()=>{LN=40;renderLib()};$('l-pop').onchange=()=>{LN=40;renderLib()};$('l-more').onclick=()=>{LN+=40;renderLib()};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-info]');if(a)openInfo(a.dataset.info);const p=e.target.closest('[data-pick]');if(p)addEx(p.dataset.pick);const ad=e.target.closest('[data-add]');if(ad)addEx(ad.dataset.add)});
 const openInfo=n=>{const x=byName(n)||{n,g:'',e:'',m:[],s:[],i:[],l:'',p:'',p2:''},b=bests()[n],h=S.hist.filter(w=>w.ex.some(e=>e.n===n)).length;
   openSheet(`<h2>${esc(x.n)}</h2><div style="margin-top:8px">${[x.g,x.e,x.l].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
